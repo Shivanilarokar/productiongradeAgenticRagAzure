@@ -1,0 +1,7 @@
+[project]
+name = "policypilot"
+version = "0.1.0"
+description = "PolicyPilot: version-correct compliance assistant for card disputes (agentic RAG on Azure)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
