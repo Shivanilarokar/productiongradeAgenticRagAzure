@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Archify delivery receipts
+docs/architecture/*.png.tmp
+
+# Case-study data (large; pulled by script)
+data/
+
+# Env / secrets
+.env
+*.tfstate*
+.terraform/
+
+# Read-only reference case study (cloned, never modified, not committed)
+reference/
+
+# Personal screenshots (may show account IDs)
+Screenshot*.png
