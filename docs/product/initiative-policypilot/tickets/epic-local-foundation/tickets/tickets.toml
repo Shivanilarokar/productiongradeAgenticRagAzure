@@ -1,0 +1,23 @@
+[[entry]]
+id = 1
+type = "story"
+title = "A developer runs PolicyPilot locally"
+description = "A developer clones the repo, creates local settings, starts the database, fetches the case data and runs the tests."
+verify = "In a clean clone, the README commands end with a passing check and a passing test run."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07"]
+invariants = ["INV-9"]
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Every pull request is checked"
+description = "Lint, tests and a real database check run on each pull request. Shivani connects SonarCloud."
+verify = "A pull request shows green checks, and a deliberately broken commit shows a red one."
+covers = ["E01-REQ-08", "E01-REQ-09", "E01-REQ-10"]
+invariants = ["INV-9"]
+after = [1]
+hitl = true
+risk = "low"
