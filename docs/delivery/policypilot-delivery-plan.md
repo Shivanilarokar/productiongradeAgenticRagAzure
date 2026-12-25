@@ -46,9 +46,9 @@ Nothing in these folders exists yet. Phase 1 and later phases create them, and t
 ## 4. Epics (the PRD's epic map, refined in Phase 1)
 | Epic | What it delivers | Phase |
 |---|---|---|
-| E1 | Repo, tooling, local dev (docker-compose Postgres + pgvector + AGE), CI | 2 |
+| E1 | Repo, tooling, local dev (docker-compose Postgres + pgvector), CI | 2 |
 | E2 | Ingestion: loaders per file type, registry reconciler, section-aware chunker | 3 |
-| E3 | Index and graph: embeddings in pgvector, AGE knowledge graph, hybrid as-of retrieval | 3 |
+| E3 | Index and graph: embeddings in pgvector, LightRAG knowledge graph, hybrid as-of retrieval | 3 |
 | E4 | Tools: business-day deadlines, read-only case SQL, eCFR / Federal Register client | 4 |
 | E5 | Agent: LangGraph flow with version-date check and citation verifier, answer or refuse | 4 |
 | E6 | Change feed: release-01..03 applied idempotently, with an audit log | 5 |
@@ -62,7 +62,7 @@ Nothing in these folders exists yet. Phase 1 and later phases create them, and t
 ## 5. Phases
 
 ### Phase 0: Foundations (Shivani, guided one step at a time)
-- [x] Architecture: diagram (dev, prod, deployment & SRE), notes, ADRs 001–022
+- [x] Architecture: diagram (dev, prod, deployment & SRE), notes, ADRs 001–023
 - [x] GPT-only decision recorded (ADR-020), labels updated
 - [x] Install Terraform and the GitHub CLI (`winget`)
 - [x] Create a public GitHub repo with a starter `main`; all work arrives by pull request
@@ -146,4 +146,4 @@ The details live in the [architecture notes](../architecture/azure-architecture-
 - **Cost:** after teardown, `az resource list` for each environment's resource group is empty, and Cost Management shows spend under the budget.
 
 ## 8. Next step
-Shivani reviews the [product brief](../product/initiative-policypilot/brief-policypilot/brief-policypilot.md) and the [Initiative PRD](../product/initiative-policypilot/prd-policypilot/prd-policypilot.md). Once they're accepted, the E01 stories come next.
+Shivani accepted the [product brief](../product/initiative-policypilot/brief-policypilot/brief-policypilot.md) and the [Initiative PRD](../product/initiative-policypilot/prd-policypilot/prd-policypilot.md). The E01 stories come next.

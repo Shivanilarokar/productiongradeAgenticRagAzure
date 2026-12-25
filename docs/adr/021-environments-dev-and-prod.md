@@ -8,7 +8,7 @@
 The project owner wants to observe a real enterprise setup: two environments, a pipeline that promotes between them, and production-grade operations (DevOps and SRE). The project won't run month to month. It's built, tested, demonstrated, and then everything is deleted.
 
 ## Decision
-- **local:** docker-compose (Postgres with pgvector + AGE) plus real Foundry calls, for day-to-day development.
+- **local:** docker-compose (Postgres with pgvector) plus real Foundry calls, for day-to-day development.
 - **dev:** `rg-policypilot-dev`, Terraform `envs/dev`, the cheapest settings that still work (page 1 of the diagram).
 - **prod:** `rg-policypilot-prod`, Terraform `envs/prod`, hardened (page 2):
   - Front Door Premium with managed WAF rules, and Private Link to an internal Container Apps environment;

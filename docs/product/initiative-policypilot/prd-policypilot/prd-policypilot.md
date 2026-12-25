@@ -1,9 +1,9 @@
 ---
 title: "PolicyPilot"
 template: prd
-status: draft
+status: accepted
 created: "2026-12-22"
-updated: "2026-12-22"
+updated: "2026-12-25"
 sources:
   - docs/product/initiative-policypilot/brief-policypilot/brief-policypilot.md
   - docs/delivery/policypilot-delivery-plan.md
@@ -26,7 +26,7 @@ sources:
 - [Capabilities Matrix](#capabilities-matrix): capability to epic to OKR
 - [Epic map](#epic-map): E01 to E12, first epic
 - [Deferred decisions and risks](#deferred-decisions-and-risks): open questions and risks
-- [Assumptions](#assumptions): what still needs a yes from Shivani
+- [Assumptions](#assumptions): accepted by Shivani on 2026-12-25
 
 ## Problem and users
 
@@ -44,7 +44,7 @@ A card-disputes team must apply the rule that was in force on the day the custom
 
 ## OKRs
 
-Baselines don't exist yet; the first full evaluation run (E11) sets them. Bands are proposals until Shivani accepts them.
+Baselines don't exist yet; the first full evaluation run (E11) sets them. Shivani accepted the bands on 2026-12-25.
 
 **Objective A: analysts can trust the answer.**
 
@@ -118,7 +118,7 @@ Baselines don't exist yet; the first full evaluation run (E11) sets them. Bands 
 | Document version | One version of a document, with published and effective dates | scheduled, active, superseded, retired, expired | PostgreSQL |
 | Section | A citable part of a version | none | PostgreSQL |
 | Regulation section | A versioned part of Regulation E or Z | current, past | PostgreSQL, from case-study data and eCFR |
-| Graph edge | A typed link: supersedes, cites, implements, owned by | none | Apache AGE |
+| Graph edge | A typed link: supersedes, cites, implements, owned by | none | PostgreSQL, searched through LightRAG |
 | As-of date | The date whose rules apply | none | The question |
 | Citation | `doc_id`, version and exact quote | verified, rejected | The answer |
 | Answer | Text, citations, regulation references and refusal flag | answered, refused | API response |
@@ -196,7 +196,7 @@ These are the 12 epics of the accepted delivery plan. E01, E08 and E09 are enabl
 ### E01: Local foundation
 - **Owns:** CAP-1. **Moves:** all OKRs, as the base.
 - **Delivers:** a repo a developer can clone, start and test with a few commands, with checks on every pull request.
-- **Done when:** a clean clone starts local PostgreSQL with pgvector and AGE, and CI passes on a pull request.
+- **Done when:** a clean clone starts local PostgreSQL with pgvector, and CI passes on a pull request.
 - **Needs:** nothing.
 - **Saved for this epic:** `src/policypilot/` package; uv, ruff, pytest, pre-commit; docker-compose; `ci.yml` with SonarCloud; a script that copies case data into the gitignored `data/`.
 
@@ -212,7 +212,7 @@ These are the 12 epics of the accepted delivery plan. E01, E08 and E09 are enabl
 - **Delivers:** a search that returns the right passages for a question and a date.
 - **Done when:** the same question returns different versions for 2019 and for today, and both are right.
 - **Needs:** E02.
-- **Saved for this epic:** vector plus full-text search, then the as-of filter, graph expansion and rerank ([ADR-016](../../../adr/016-retrieval-postgres-flexible-server.md)).
+- **Saved for this epic:** vector plus full-text search with the as-of filter; the knowledge graph in LightRAG, with evidence not in force on the as-of date dropped; rerank; a short LightRAG trial first ([ADR-023](../../../adr/023-knowledge-graph-lightrag.md)).
 
 ### E04: Tools
 - **Owns:** CAP-4. **Moves:** OKR-1.
@@ -283,8 +283,8 @@ These are the 12 epics of the accepted delivery plan. E01, E08 and E09 are enabl
 
 | ID | Open question | Who settles it | Needed by |
 |---|---|---|---|
-| **OQ-1 — The 61-day answer** | Q085 calls a notice 61 days after the statement "within 60 days", but Q086 rejects 62 days. The quoted rule says "no later than 60 days". Follow the rule or the reference answer? Proposed: follow the rule and report Q085 as a disputed reference. | Shivani | Before E04 |
-| **OQ-2 — A memo from the future** | Q071 has as-of date November 23, 2026, but its answer is a memo dated November 27. Proposed: rule statements stay strictly as-of (INV-2), while questions about a document's history may cite later documents and say so. | Shivani | Before E05 |
+| **OQ-1 — The 61-day answer** | Q085 calls a notice 61 days after the statement "within 60 days", but Q086 rejects 62 days. The quoted rule says "no later than 60 days". **Settled 2026-12-25:** follow the rule and report Q085 as a disputed reference. | Shivani | Settled |
+| **OQ-2 — A memo from the future** | Q071 has as-of date November 23, 2026, but its answer is a memo dated November 27. **Settled 2026-12-25:** rule statements stay strictly as-of (INV-2), while questions about a document's history may cite later documents and say so. | Shivani | Settled |
 | **OQ-3 — Grading free text** | How is "correct" judged: rules, a model as judge, or both? | E11 | Before the first full run |
 | **OQ-4 — Which GPT model** | Which model and quota this subscription has in East US 2 | Read-only check, then ADR-020 | Before E03 |
 | **OQ-5 — Source priority** | Which source wins a conflict when dates don't settle it? | E05 | Before E05 |
@@ -295,12 +295,12 @@ These are the 12 epics of the accepted delivery plan. E01, E08 and E09 are enabl
 | The 30-day trial ends before Phase 6 | Work locally until Phase 6; decide on pay-as-you-go before then |
 | Production costs more per day than expected | Budget alerts, a one-to-two-day window, `teardown.yml` tested in dev first |
 | Answers are tuned to the public questions | Our own unseen set and the gap counter-metric |
-| AGE causes problems locally or on Azure | Plain edge tables are the fallback in ADR-016 |
+| LightRAG returns evidence from the wrong version, or blends versions | Version-specific entities, our own as-of filter, a trial at the start of E03; plain SQL links are the fallback (ADR-023) |
 | Twelve epics is too much for one person | One epic at a time; the smaller first release is named above |
 
 ## Assumptions
 
-These are drafted, not yet confirmed by Shivani:
+Shivani accepted these with the PRD on 2026-12-25:
 
 - All band values in the OKR tables and the counter-metrics. The delivery plan proposed 99.5% availability and 10 seconds; the rest are new.
 - The plan's "95% grounded answers" target is now a hard rule (INV-1), because an unverified quote is never shown.

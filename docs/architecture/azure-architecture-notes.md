@@ -19,7 +19,7 @@ Region: **East US 2**. It has broad Microsoft Foundry model availability and sup
 2. **`/api/*` → Container App (API).** Front Door Standard reaches the app over its public HTTPS ingress. The app accepts only requests from *our* Front Door, by checking the `X-Azure-FDID` header.
 3. **FastAPI validates the JWT** against the External ID tenant's signing keys.
 4. **The LangGraph agent calls Microsoft Foundry:** an Azure OpenAI **GPT chat model** for reasoning, and `text-embedding-3-small` for embeddings (GPT only: free-trial subscriptions have no Claude quota, ADR-020). It authenticates with its **managed identity** (Entra token), so no API key is stored anywhere.
-5. **The agent queries PostgreSQL flexible server:** the as-of-date filter, **pgvector** similarity search and **Apache AGE** graph traversal (Cypher), all in one database.
+5. **The agent queries PostgreSQL flexible server:** the as-of-date filter, **pgvector** similarity search and the **LightRAG** knowledge graph, all in one database (ADR-023).
    - Tool calls to the eCFR / Federal Register APIs leave through the **NAT gateway**.
 
 ## Ingest path
@@ -47,7 +47,7 @@ Evaluation runs in a **Container Apps job, `eval`**, next to the API and from th
 | ECS Fargate tasks (ingest) | Container Apps jobs (event-driven) | Run-to-completion containers, started by queue messages |
 | Step Functions + EventBridge | Event Grid → Storage queue → job | Same "file lands, so ingest runs" flow, with fewer moving parts |
 | NAT gateway | Azure NAT Gateway | Fixed outbound IP. Optional in dev: Container Apps has outbound access without it |
-| Aurora PostgreSQL Serverless v2 + pgvector | PostgreSQL flexible server (Burstable B1ms) + `vector` + `age` | pgvector for vectors and Apache AGE for a real graph (Cypher), both supported extensions |
+| Aurora PostgreSQL Serverless v2 + pgvector | PostgreSQL flexible server (Burstable B1ms) + `vector` + LightRAG | pgvector for vectors; LightRAG keeps the graph in ordinary tables |
 | Bedrock (LLM + Titan embeddings) | Microsoft Foundry (Azure OpenAI GPT + `text-embedding-3-small`) | Chat and embeddings in one resource, paid from Azure credit |
 | Secrets Manager + KMS | Key Vault | One service covers both secrets and keys |
 | IAM task roles | Managed identities + Azure RBAC | Each app/job gets an identity with only the roles it needs |
@@ -121,7 +121,7 @@ Core DevOps rules shown here: build once and promote the same artifact; no cloud
 ## Sources (Microsoft Learn)
 
 - Azure AD B2C end of sale: https://learn.microsoft.com/azure/active-directory-b2c/faq#general
-- Apache AGE on PostgreSQL flexible server: https://learn.microsoft.com/azure/postgresql/azure-ai/generative-ai-age-overview
+- LightRAG: https://github.com/HKUDS/LightRAG
 - Container Apps jobs (event-driven, Storage queue rule): https://learn.microsoft.com/azure/container-apps/jobs
 - Front Door Premium + Private Link to Container Apps: https://learn.microsoft.com/azure/container-apps/how-to-integrate-with-azure-front-door
 - WAF tier comparison (managed rules = Premium only): https://learn.microsoft.com/azure/networking/design-guide/web-application-firewall

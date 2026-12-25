@@ -1,6 +1,6 @@
 # ADR-016: Retrieval and knowledge graph on Azure Database for PostgreSQL
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-023
 - **Date:** 2026-12-22
 
 ## Context

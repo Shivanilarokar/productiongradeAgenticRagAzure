@@ -1,9 +1,9 @@
 ---
 title: "PolicyPilot"
 template: brief
-status: draft
+status: accepted
 created: "2026-12-22"
-updated: "2026-12-22"
+updated: "2026-12-25"
 sources:
   - docs/delivery/policypilot-delivery-plan.md
   - docs/superpowers/specs/2026-12-08-policypilot-design.md
