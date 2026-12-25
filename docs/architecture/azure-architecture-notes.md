@@ -26,6 +26,15 @@ Region: **East US 2**. It has broad Microsoft Foundry model availability and sup
 
 Blob Storage (corpus and change releases) → **Event Grid** `BlobCreated` → **Storage queue** → an **event-driven Container Apps job**. A KEDA `azure-queue` scale rule starts one job run per message. The job chunks the text, embeds it with Foundry, and upserts chunks and graph edges into PostgreSQL.
 
+## Evaluation path (ADR-022)
+
+Evaluation runs in a **Container Apps job, `eval`**, next to the API and from the same image. It runs inside the network because the database is private. Azure Monitor doesn't run it; it only receives the scores.
+
+- **Every deploy to dev:** GitHub Actions starts the job with 20 questions. Traffic moves only if it passes.
+- **Before and after each change release, and before a prod promotion:** the job runs all 117 questions.
+- **Live:** the API checks each answer's quotes against the cited text and sends the score to Application Insights.
+- **Results:** full reports go to Blob Storage; summary scores go to Application Insights.
+
 ## AWS → Azure mapping
 
 | AWS (old) | Azure (new) | Why this choice |
@@ -80,10 +89,10 @@ Page 3 of the diagram, in words:
    1. Build the Docker image **once**, tagged with the git SHA, and push it to the dev registry.
    2. `terraform apply` for `envs/dev`.
    3. Create a new Container Apps revision at 0% traffic.
-   4. Run a smoke test plus a 20-question eval subset.
+   4. Run a smoke test, then start the `eval` job with 20 questions.
    5. If it passes, shift traffic to 100%.
 3. **Promote to prod** (same workflow, GitHub Environment `prod`):
-   1. The job waits until a **required reviewer approves** in GitHub.
+   1. The full 117-question eval has passed on dev, and the job waits until a **required reviewer approves** in GitHub.
    2. `az acr import` copies the **same image** (same SHA, not rebuilt) into the prod registry.
    3. `terraform apply` for `envs/prod`, then a new revision at 0%.
    4. Run a smoke test through Front Door.
