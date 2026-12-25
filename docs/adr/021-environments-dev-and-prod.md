@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-22
 - **Supersedes:** ADR-018
+- **Amended:** 2026-12-25 by ADR-024: dev is built by hand in the portal; Terraform creates prod only.
 
 ## Context
 The project owner wants to observe a real enterprise setup: two environments, a pipeline that promotes between them, and production-grade operations (DevOps and SRE). The project won't run month to month. It's built, tested, demonstrated, and then everything is deleted.

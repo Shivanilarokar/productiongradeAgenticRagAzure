@@ -62,7 +62,7 @@ Evaluation runs in a **Container Apps job, `eval`**, next to the API and from th
 
 ## Dev vs production
 
-Same services, same request flow, same Terraform modules. Only the settings in `envs/dev` and `envs/prod` differ. Both environments are really deployed, each for a short window, then destroyed.
+Same services and same request flow, with different settings. Dev is built by hand in the portal, and prod is created with Terraform (ADR-024). Both environments are really deployed, each for a short window, then destroyed.
 
 | Area | DEV (`rg-policypilot-dev`) | PRODUCTION (`rg-policypilot-prod`) | Why prod is different |
 |---|---|---|---|
@@ -84,20 +84,19 @@ In a real enterprise, prod would also live in its **own subscription** (landing 
 
 Page 3 of the diagram, in words:
 
-1. **Pull request** (`ci.yml`): lint, unit tests, SonarCloud quality gate, then Terraform checks (`fmt`, `validate`, tflint, checkov). Last comes `terraform plan` for dev **and** prod with a read-only identity, so reviewers see the infrastructure change before merging. Nothing is written to Azure.
+1. **Pull request** (`ci.yml`): lint, unit tests, SonarCloud quality gate, then Terraform checks (`fmt`, `validate`, tflint, checkov). Last comes `terraform plan` for prod with a read-only identity, so reviewers see the infrastructure change before merging. Nothing is written to Azure.
 2. **Merge to `main` → dev** (`deploy.yml`, GitHub Environment `dev`, automatic):
    1. Build the Docker image **once**, tagged with the git SHA, and push it to the dev registry.
-   2. `terraform apply` for `envs/dev`.
-   3. Create a new Container Apps revision at 0% traffic.
-   4. Run a smoke test, then start the `eval` job with 20 questions.
-   5. If it passes, shift traffic to 100%.
+   2. Create a new Container Apps revision at 0% traffic.
+   3. Run a smoke test, then start the `eval` job with 20 questions.
+   4. If it passes, shift traffic to 100%.
 3. **Promote to prod** (same workflow, GitHub Environment `prod`):
    1. The full 117-question eval has passed on dev, and the job waits until a **required reviewer approves** in GitHub.
    2. `az acr import` copies the **same image** (same SHA, not rebuilt) into the prod registry.
    3. `terraform apply` for `envs/prod`, then a new revision at 0%.
    4. Run a smoke test through Front Door.
    5. **Canary:** 10% of traffic for 15 minutes while alerts are watched, then 100%. Any alert means traffic goes back to the previous revision (rollback takes seconds).
-4. **Teardown** (`teardown.yml`, manual): `terraform destroy` for one environment at the end of its window.
+4. **Teardown** (`teardown.yml`, manual): `terraform destroy` for prod at the end of its window. Dev is removed by deleting its resource group.
 
 Core DevOps rules shown here: build once and promote the same artifact; no cloud secrets (OIDC federated identities, one per environment); Terraform owns infrastructure and the workflow owns app rollouts; every prod change passes dev first.
 
@@ -115,7 +114,7 @@ Core DevOps rules shown here: build once and promote the same artifact; no cloud
 - **Prod also costs more per hour** for the HA database (two servers), ACR Premium, always-on replicas and private endpoints. Check the Azure pricing calculator before each prod window. Both environments come out of the trial credit.
 - The **NAT gateway** also bills hourly; leave it out in dev unless you need a fixed egress IP.
 - PostgreSQL B1ms can be **stopped** between work sessions. Container Apps scale to zero.
-- Each environment is one resource group, so teardown is `terraform destroy` (or, as a last resort, "delete resource group").
+- Each environment is one resource group, so teardown is `terraform destroy` for prod and "delete resource group" for dev.
 - To verify at build time: Front Door Premium Private Link to the Storage static website origin, and Event Grid delivery to a private Storage queue (managed identity + trusted-services exception).
 
 ## Sources (Microsoft Learn)

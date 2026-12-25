@@ -23,7 +23,7 @@ Build **PolicyPilot**, based on the case study at github.com/fnusatvik07/p1-poli
 | 015 | Compute | Azure Container Apps (API app + event-driven ingest job) | Serverless containers, scale to zero, revisions for blue/green |
 | 023 | Retrieval + KG | PostgreSQL flexible server: pgvector chunks + LightRAG graph + case DB | As-of filter = SQL WHERE; one database; the framework the case study suggests |
 | 017 | UI/Auth | React (Vite) on Storage static website + Front Door Standard + WAF, Entra External ID login | Real product feel for demos |
-| 021 | Environments | Local docker-compose + real **dev** and **prod** on Azure (same modules, different tfvars), each short-lived, with dev → prod promotion (replaces 018) | Shows a real enterprise flow; deleted after testing |
+| 021 | Environments | Local docker-compose + real **dev** and **prod** on Azure (dev by hand, prod with Terraform, ADR-024), each short-lived, with dev → prod promotion (replaces 018) | Shows a real enterprise flow; deleted after testing |
 | 019 | CI/CD | GitHub Actions with OIDC (`azure/login`), no Azure DevOps | No stored cloud secrets |
 
 ADRs 003, 005, 006, 008 and 011 (AWS), plus 014 and 018, are superseded and kept for history.
@@ -83,7 +83,7 @@ Network: one VNet with a delegated `/23` subnet for the Container Apps environme
 ## Verification
 - `uv run pytest` (unit + integration) is green, and coverage is reported to SonarCloud with the quality gate passing.
 - Eval harness: per-type accuracy, citation exact-match rate and refusal correctness on the 117 questions, before and after each change release.
-- `terraform validate`, `tflint` and `checkov` are clean. `terraform apply` brings up dev, and a smoke test logs in through Entra External ID and asks a question at an as-of date.
+- `terraform validate`, `tflint` and `checkov` are clean. `terraform apply` brings up prod. In dev, a smoke test logs in through Entra External ID and asks a question at an as-of date.
 - `terraform destroy` leaves no billable resources (checked in Cost Management).
 
 ## Diagram
