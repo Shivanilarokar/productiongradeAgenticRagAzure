@@ -1,0 +1,9 @@
+[core]
+project_name = "PolicyPilot"
+output_folder = "{project-root}/docs/product"
+
+[modules.core-tools]
+design_system = ""
+
+[modules.method]
+repo_topology = "monorepo"

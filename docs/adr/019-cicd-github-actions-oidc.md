@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-22
 - **Amended:** 2026-12-22 by ADR-021. `deploy.yml` deploys to dev, then promotes the same image to prod behind GitHub Environment `prod` (required reviewer), using `az acr import`, a 0% revision and a 10% → 100% canary with rollback. The deploy identity is split into `id-gh-deploy-dev` (subject `environment:dev`, scoped to `rg-policypilot-dev`) and `id-gh-deploy-prod` (subject `environment:prod`, scoped to `rg-policypilot-prod`). `ci.yml` plans both environments, and `teardown.yml` takes the environment as an input.
+- **Amended:** 2026-12-25 by ADR-022, which adds the evaluation job as a release gate.
 
 ## Context
 The code is on GitHub. We need CI on every pull request, deploys to Azure, and teardown, with no long-lived cloud secrets in GitHub. Azure DevOps isn't used.

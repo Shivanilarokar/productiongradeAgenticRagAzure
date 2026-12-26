@@ -19,12 +19,21 @@ Region: **East US 2**. It has broad Microsoft Foundry model availability and sup
 2. **`/api/*` → Container App (API).** Front Door Standard reaches the app over its public HTTPS ingress. The app accepts only requests from *our* Front Door, by checking the `X-Azure-FDID` header.
 3. **FastAPI validates the JWT** against the External ID tenant's signing keys.
 4. **The LangGraph agent calls Microsoft Foundry:** an Azure OpenAI **GPT chat model** for reasoning, and `text-embedding-3-small` for embeddings (GPT only: free-trial subscriptions have no Claude quota, ADR-020). It authenticates with its **managed identity** (Entra token), so no API key is stored anywhere.
-5. **The agent queries PostgreSQL flexible server:** the as-of-date filter, **pgvector** similarity search and **Apache AGE** graph traversal (Cypher), all in one database.
+5. **The agent queries PostgreSQL flexible server:** the as-of-date filter, **pgvector** similarity search and the **LightRAG** knowledge graph, all in one database (ADR-023).
    - Tool calls to the eCFR / Federal Register APIs leave through the **NAT gateway**.
 
 ## Ingest path
 
 Blob Storage (corpus and change releases) → **Event Grid** `BlobCreated` → **Storage queue** → an **event-driven Container Apps job**. A KEDA `azure-queue` scale rule starts one job run per message. The job chunks the text, embeds it with Foundry, and upserts chunks and graph edges into PostgreSQL.
+
+## Evaluation path (ADR-022)
+
+Evaluation runs in a **Container Apps job, `eval`**, next to the API and from the same image. It runs inside the network because the database is private. Azure Monitor doesn't run it; it only receives the scores.
+
+- **Every deploy to dev:** GitHub Actions starts the job with 20 questions. Traffic moves only if it passes.
+- **Before and after each change release, and before a prod promotion:** the job runs all 117 questions.
+- **Live:** the API checks each answer's quotes against the cited text and sends the score to Application Insights.
+- **Results:** full reports go to Blob Storage; summary scores go to Application Insights.
 
 ## AWS → Azure mapping
 
@@ -38,7 +47,7 @@ Blob Storage (corpus and change releases) → **Event Grid** `BlobCreated` → *
 | ECS Fargate tasks (ingest) | Container Apps jobs (event-driven) | Run-to-completion containers, started by queue messages |
 | Step Functions + EventBridge | Event Grid → Storage queue → job | Same "file lands, so ingest runs" flow, with fewer moving parts |
 | NAT gateway | Azure NAT Gateway | Fixed outbound IP. Optional in dev: Container Apps has outbound access without it |
-| Aurora PostgreSQL Serverless v2 + pgvector | PostgreSQL flexible server (Burstable B1ms) + `vector` + `age` | pgvector for vectors and Apache AGE for a real graph (Cypher), both supported extensions |
+| Aurora PostgreSQL Serverless v2 + pgvector | PostgreSQL flexible server (Burstable B1ms) + `vector` + LightRAG | pgvector for vectors; LightRAG keeps the graph in ordinary tables |
 | Bedrock (LLM + Titan embeddings) | Microsoft Foundry (Azure OpenAI GPT + `text-embedding-3-small`) | Chat and embeddings in one resource, paid from Azure credit |
 | Secrets Manager + KMS | Key Vault | One service covers both secrets and keys |
 | IAM task roles | Managed identities + Azure RBAC | Each app/job gets an identity with only the roles it needs |
@@ -80,10 +89,10 @@ Page 3 of the diagram, in words:
    1. Build the Docker image **once**, tagged with the git SHA, and push it to the dev registry.
    2. `terraform apply` for `envs/dev`.
    3. Create a new Container Apps revision at 0% traffic.
-   4. Run a smoke test plus a 20-question eval subset.
+   4. Run a smoke test, then start the `eval` job with 20 questions.
    5. If it passes, shift traffic to 100%.
 3. **Promote to prod** (same workflow, GitHub Environment `prod`):
-   1. The job waits until a **required reviewer approves** in GitHub.
+   1. The full 117-question eval has passed on dev, and the job waits until a **required reviewer approves** in GitHub.
    2. `az acr import` copies the **same image** (same SHA, not rebuilt) into the prod registry.
    3. `terraform apply` for `envs/prod`, then a new revision at 0%.
    4. Run a smoke test through Front Door.
@@ -112,7 +121,7 @@ Core DevOps rules shown here: build once and promote the same artifact; no cloud
 ## Sources (Microsoft Learn)
 
 - Azure AD B2C end of sale: https://learn.microsoft.com/azure/active-directory-b2c/faq#general
-- Apache AGE on PostgreSQL flexible server: https://learn.microsoft.com/azure/postgresql/azure-ai/generative-ai-age-overview
+- LightRAG: https://github.com/HKUDS/LightRAG
 - Container Apps jobs (event-driven, Storage queue rule): https://learn.microsoft.com/azure/container-apps/jobs
 - Front Door Premium + Private Link to Container Apps: https://learn.microsoft.com/azure/container-apps/how-to-integrate-with-azure-front-door
 - WAF tier comparison (managed rules = Premium only): https://learn.microsoft.com/azure/networking/design-guide/web-application-firewall

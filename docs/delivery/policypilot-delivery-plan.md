@@ -10,15 +10,15 @@ PolicyPilot is the agentic RAG + knowledge-graph compliance assistant from the P
 It covers both what gets built (the epics) and the documents each role produces. Shivani plays all the roles: Product Manager, AI Strategy Lead, Forward Deployed Engineer, DevOps/SRE and presales. Each role's docs live in their own folder.
 
 **Split of work:**
-- **Shivani:** all Azure configuration (portal first), GitHub setup, commits, pushes, PR approvals and merges.
-- **Claude:** writes code, tests, Terraform, pipelines and doc drafts. Verifies with read-only checks only (`az ... show/list`, the portal in Chrome, Context7, Microsoft Learn), never creating or changing anything.
+- **Shivani:** all Azure configuration (portal first), GitHub settings, PR approvals and merges.
+- **Claude:** writes code, tests, Terraform, pipelines and doc drafts, and handles branches, commits and pushes. Verifies Azure with read-only checks only (`az ... show/list`, the portal in Chrome, Context7, Microsoft Learn), never creating or changing anything.
 
 **Facts that shape the plan:**
 - **Free-trial subscription:**
   - Free trials get no Claude quota, so the LLM is **GPT only** (ADR-020).
   - The credit lasts 30 days, so Azure work happens in short deployment windows and day-to-day work is local.
 - **Two real environments:** dev and prod are both deployed, briefly, and everything is deleted after testing (ADR-021).
-- **Tools:** git, az, Docker, Node and uv are installed; **Terraform and the GitHub CLI still need installing**. BMAD's skills are installed, but the project isn't set up for it yet (no `_bmad/` folder).
+- **Tools:** git, az, Docker, Node and uv are installed; so are Terraform and the GitHub CLI. BMAD is set up for the project.
 - **Case-study data:** `reference/p1-policypilot/` (read-only): the corpus, the case DB, change releases 01–03 and 117 public eval questions.
 
 ## 2. Documents, one folder per role
@@ -41,14 +41,14 @@ Nothing in these folders exists yet. Phase 1 and later phases create them, and t
 3. **Plan:** `superpowers:writing-plans` writes the epic's implementation plan in `docs/engineering/plans/`. Shivani approves it.
 4. **Build:** a `feat/<epic>` branch and test-driven development. Context7 is checked before any library API is used.
 5. **Verify:** tests, lint and coverage pass, then a code review.
-6. **Ship:** Shivani reviews the diff, commits, pushes and opens a PR. CI goes green, and she merges.
+6. **Ship:** Claude commits and pushes the branch. Shivani reviews the PR and merges it once CI is green.
 
 ## 4. Epics (the PRD's epic map, refined in Phase 1)
 | Epic | What it delivers | Phase |
 |---|---|---|
-| E1 | Repo, tooling, local dev (docker-compose Postgres + pgvector + AGE), CI | 2 |
+| E1 | Repo, tooling, local dev (docker-compose Postgres + pgvector), CI | 2 |
 | E2 | Ingestion: loaders per file type, registry reconciler, section-aware chunker | 3 |
-| E3 | Index and graph: embeddings in pgvector, AGE knowledge graph, hybrid as-of retrieval | 3 |
+| E3 | Index and graph: embeddings in pgvector, LightRAG knowledge graph, hybrid as-of retrieval | 3 |
 | E4 | Tools: business-day deadlines, read-only case SQL, eCFR / Federal Register client | 4 |
 | E5 | Agent: LangGraph flow with version-date check and citation verifier, answer or refuse | 4 |
 | E6 | Change feed: release-01..03 applied idempotently, with an audit log | 5 |
@@ -62,12 +62,12 @@ Nothing in these folders exists yet. Phase 1 and later phases create them, and t
 ## 5. Phases
 
 ### Phase 0: Foundations (Shivani, guided one step at a time)
-- [x] Architecture: diagram (dev, prod, deployment & SRE), notes, ADRs 001–021
+- [x] Architecture: diagram (dev, prod, deployment & SRE), notes, ADRs 001–023
 - [x] GPT-only decision recorded (ADR-020), labels updated
-- [ ] Install Terraform and the GitHub CLI (`winget`)
+- [x] Install Terraform and the GitHub CLI (`winget`)
 - [x] Create a public GitHub repo with a starter `main`; all work arrives by pull request
-- [ ] BMAD project setup: output folder `docs/product`, initiative `policypilot`
-- [ ] Project `CLAUDE.md` with the working rules
+- [x] BMAD project setup: output folder `docs/product`, initiative `policypilot`
+- [x] Project `CLAUDE.md` with the working rules
 - [ ] Azure: a Cost Management budget ($25 / $50 / $75), resource providers registered, GPT and embedding quota checked (read-only by Claude)
 
 ### Phase 1: Strategy and product docs (before any code)
@@ -116,10 +116,10 @@ The details live in the [architecture notes](../architecture/azure-architecture-
 - **Dev deploys automatically on merge:**
   1. `terraform apply`.
   2. A new revision at 0% traffic.
-  3. A smoke test plus a 20-question eval subset.
+  3. A smoke test, then the `eval` Container Apps job with 20 questions (ADR-022).
   4. Traffic shifted to 100%.
 - **Prod deploys with a human gate:**
-  1. A required reviewer approves.
+  1. The full 117-question eval passes on dev, then a required reviewer approves.
   2. `terraform apply`.
   3. A new revision at 0%, and a smoke test through Front Door.
   4. A **canary**: 10% of traffic for 15 minutes while alerts are watched.
@@ -146,4 +146,4 @@ The details live in the [architecture notes](../architecture/azure-architecture-
 - **Cost:** after teardown, `az resource list` for each environment's resource group is empty, and Cost Management shows spend under the budget.
 
 ## 8. Next step
-Shivani reviews this plan and accepts it, or asks for changes. Once it's accepted, Phase 0 starts with the Terraform and GitHub CLI installs.
+Shivani accepted the [product brief](../product/initiative-policypilot/brief-policypilot/brief-policypilot.md) and the [Initiative PRD](../product/initiative-policypilot/prd-policypilot/prd-policypilot.md). The E01 stories come next.

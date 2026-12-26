@@ -21,7 +21,7 @@ Build **PolicyPilot**, based on the case study at github.com/fnusatvik07/p1-poli
 | 013 | Cloud | Microsoft Azure, East US 2 (replaces AWS) | User choice |
 | 020 | LLM | Microsoft Foundry: Azure OpenAI GPT for generation, `text-embedding-3-small` for embeddings (replaces 014; free trial has no Claude quota) | Managed-identity auth, no API keys, paid from credit |
 | 015 | Compute | Azure Container Apps (API app + event-driven ingest job) | Serverless containers, scale to zero, revisions for blue/green |
-| 016 | Retrieval + KG | PostgreSQL flexible server: pgvector chunks + Apache AGE graph + case DB | As-of filter = SQL WHERE; one database; Cypher graph |
+| 023 | Retrieval + KG | PostgreSQL flexible server: pgvector chunks + LightRAG graph + case DB | As-of filter = SQL WHERE; one database; the framework the case study suggests |
 | 017 | UI/Auth | React (Vite) on Storage static website + Front Door Standard + WAF, Entra External ID login | Real product feel for demos |
 | 021 | Environments | Local docker-compose + real **dev** and **prod** on Azure (same modules, different tfvars), each short-lived, with dev → prod promotion (replaces 018) | Shows a real enterprise flow; deleted after testing |
 | 019 | CI/CD | GitHub Actions with OIDC (`azure/login`), no Azure DevOps | No stored cloud secrets |
@@ -36,7 +36,7 @@ Users ─► Front Door Standard (+WAF policy) ─► Storage static website (Re
                 ▼
        Container App: api (FastAPI + LangGraph agent) ──► Microsoft Foundry (GPT, embeddings)
                 │        │                               └► eCFR / Federal Register (via NAT gateway, cached in Blob)
-                │        └► PostgreSQL flexible server (pgvector, Apache AGE graph, case DB)
+                │        └► PostgreSQL flexible server (pgvector, LightRAG graph, case DB)
                 │
 Blob Storage (raw corpus, change releases) ─► Event Grid ─► Storage queue ─► Container Apps job: ingest / apply-change-release
 Key Vault (secrets, keys) · managed identities + Azure RBAC (least privilege) · Container Apps env vars (config)
@@ -49,7 +49,7 @@ Network: one VNet with a delegated `/23` subnet for the Container Apps environme
 ## Application design (modular Python package `src/policypilot/`)
 - `ingestion/`: one loader per file type (docx, pdf, html, eml, xlsx, pptx). A registry reconciler checks `dms_export.csv` and flags conflicts instead of trusting it blindly. A section-aware chunker.
 - `index/`: Foundry embeddings and a pgvector repository. Chunks carry `doc_id, version, status, effective_from, effective_to, source_system`.
-- `graph/`: an Apache AGE graph with nodes (document, version, section, regulation, deadline, role, system) and typed edges (supersedes, cites, implements, owned_by). Built from metadata and regex-extracted regulation citations.
+- `graph/`: a LightRAG graph with nodes (document, version, section, regulation, deadline, role, system) and typed edges (supersedes, cites, implements, owned_by). Built from metadata and regex-extracted regulation citations.
 - `retrieval/`: hybrid search (pgvector + Postgres full-text), then the as-of/status filter, then graph expansion (linked regulations and superseding versions), then rerank.
 - `tools/`: `business_days` (holiday calendar from the case DB and real data). `case_sql`: read-only DB role, SELECT-only validated by sqlglot, row and time limits. `regulations`: eCFR and Federal Register client with User-Agent, throttling and a Blob/disk cache.
 - `changefeed/`: applies `changes/release-NN/events.jsonl` in order (UPSERT, RETIRE, DELETE) idempotently, respects future `effective_from`, and writes an audit log.
@@ -58,7 +58,7 @@ Network: one VNet with a delegated `/23` subnet for the Container Apps environme
 - `eval/`: runs the 117 questions, writes `submission/predictions.jsonl`, and scores by question type, before and after each release.
 - `frontend/`: React chat UI with an as-of date picker, citations panel and conflict notes.
 - `infra/terraform/`: modules (`network, acr, container_apps, postgres, storage, frontdoor, waf, entra_apps, foundry, keyvault, eventing, observability, github_oidc, budgets`) plus `envs/dev` and a one-time `bootstrap`.
-- `tests/`: unit (pytest), integration (testcontainers Postgres with pgvector + AGE).
+- `tests/`: unit (pytest), integration (testcontainers Postgres with pgvector).
 - `.github/workflows/`: `ci.yml`, `deploy.yml`, `teardown.yml` (ADR-019).
 
 ## Docs that come out of this
