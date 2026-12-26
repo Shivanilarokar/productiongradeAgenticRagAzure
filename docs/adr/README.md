@@ -19,5 +19,6 @@
 | [021](021-environments-dev-and-prod.md) | Environments: real dev and prod, short-lived, with promotion | Accepted |
 | [022](022-evaluation-container-apps-job.md) | Evaluation: a Container Apps job as the release gate | Accepted |
 | [023](023-knowledge-graph-lightrag.md) | Knowledge graph and retrieval: LightRAG on PostgreSQL | Accepted |
+| [024](024-dev-by-hand-prod-by-terraform.md) | Build dev by hand in the portal, prod with Terraform | Accepted |
 
 New decisions are appended as `NNN-slug.md`. Superseded ADRs keep their file, with Status set to `Superseded by ADR-NNN`.

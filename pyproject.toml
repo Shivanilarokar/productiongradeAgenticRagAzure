@@ -4,4 +4,43 @@ version = "0.1.0"
 description = "PolicyPilot: version-correct compliance assistant for card disputes (agentic RAG on Azure)"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "psycopg[binary]>=3.3.11",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+policypilot = "policypilot.cli:entrypoint"
+
+[build-system]
+requires = ["uv_build>=0.9.10,<0.13"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = ["integration: needs the local database (docker compose up -d --wait)"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+# Installed BMAD tooling and the read-only case study aren't our code.
+extend-exclude = ["_bmad", ".claude", "reference", "data", "main.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.coverage.run]
+source = ["policypilot"]
+relative_files = true
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+]

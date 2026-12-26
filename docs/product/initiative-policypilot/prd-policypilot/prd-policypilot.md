@@ -244,10 +244,10 @@ These are the 12 epics of the accepted delivery plan. E01, E08 and E09 are enabl
 
 ### E08: Azure infrastructure
 - **Owns:** CAP-8 with E09. **Moves:** OKR-5, OKR-8.
-- **Delivers:** dev and production, created and destroyed from the same Terraform modules.
-- **Done when:** each environment comes up from code, and teardown leaves its resource group empty.
+- **Delivers:** dev, built by hand in the portal, and production, created with Terraform ([ADR-024](../../../adr/024-dev-by-hand-prod-by-terraform.md)).
+- **Done when:** dev matches its written setup steps, production comes up from code, and teardown removes everything in both.
 - **Needs:** E07 for a deployable app; Shivani's portal bootstrap.
-- **Saved for this epic:** `envs/dev` and `envs/prod`; budgets; tflint and checkov.
+- **Saved for this epic:** `docs/fde/dev-setup.md`; `envs/prod`; budgets; tflint and checkov.
 
 ### E09: Build and promotion pipeline
 - **Owns:** CAP-8 with E08. **Moves:** OKR-5, OKR-7, OKR-8.
@@ -293,7 +293,7 @@ These are the 12 epics of the accepted delivery plan. E01, E08 and E09 are enabl
 | Risk | What we do |
 |---|---|
 | The 30-day trial ends before Phase 6 | Work locally until Phase 6; decide on pay-as-you-go before then |
-| Production costs more per day than expected | Budget alerts, a one-to-two-day window, `teardown.yml` tested in dev first |
+| Production costs more per day than expected | Budget alerts, a one-to-two-day window, `terraform plan` reviewed before the window, teardown on the last day |
 | Answers are tuned to the public questions | Our own unseen set and the gap counter-metric |
 | LightRAG returns evidence from the wrong version, or blends versions | Version-specific entities, our own as-of filter, a trial at the start of E03; plain SQL links are the fallback (ADR-023) |
 | Twelve epics is too much for one person | One epic at a time; the smaller first release is named above |

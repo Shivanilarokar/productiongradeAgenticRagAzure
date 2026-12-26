@@ -53,7 +53,7 @@ Nothing in these folders exists yet. Phase 1 and later phases create them, and t
 | E5 | Agent: LangGraph flow with version-date check and citation verifier, answer or refuse | 4 |
 | E6 | Change feed: release-01..03 applied idempotently, with an audit log | 5 |
 | E7 | API + UI + auth: FastAPI, React chat with as-of picker and citations, Entra External ID | 5 |
-| E8 | Azure infrastructure: Terraform modules, `envs/dev` and `envs/prod` | 6 |
+| E8 | Azure infrastructure: dev built by hand in the portal, prod with Terraform (`envs/prod`) | 6 |
 | E9 | CI/CD: `ci.yml`, `deploy.yml` (dev → approval → prod), `teardown.yml` | 6 |
 | E10 | Observability and SRE: OpenTelemetry, alerts, SLO workbook, runbooks | 6 |
 | E11 | Eval harness: 117 questions, per-type scores, before and after each release | 4 → 7 |
@@ -62,7 +62,7 @@ Nothing in these folders exists yet. Phase 1 and later phases create them, and t
 ## 5. Phases
 
 ### Phase 0: Foundations (Shivani, guided one step at a time)
-- [x] Architecture: diagram (dev, prod, deployment & SRE), notes, ADRs 001–023
+- [x] Architecture: diagram (dev, prod, deployment & SRE), notes, ADRs 001–024
 - [x] GPT-only decision recorded (ADR-020), labels updated
 - [x] Install Terraform and the GitHub CLI (`winget`)
 - [x] Create a public GitHub repo with a starter `main`; all work arrives by pull request
@@ -92,11 +92,12 @@ A `src/policypilot/` package with uv, ruff, pytest and pre-commit. Local Postgre
   - `rg-policypilot-bootstrap` with the Terraform state storage account.
   - The `id-gh-plan`, `id-gh-deploy-dev` and `id-gh-deploy-prod` identities, each with a federated credential and its roles.
   - The External ID tenant, and the GitHub Environments `dev` and `prod` (`prod` with a required reviewer).
-- **Claude writes:** the Terraform modules plus `envs/dev` and `envs/prod`, the three workflows, and the OpenTelemetry wiring.
+- **Shivani builds dev** in the portal, one service at a time, with Claude's steps (ADR-024). She also runs the first `terraform apply` for prod.
+- **Claude writes:** the Terraform modules and `envs/prod`, the three workflows, and the OpenTelemetry wiring.
 - **Windows:**
   1. A dev window first.
   2. Then a short prod window (a day or two), with an approved promotion.
-  3. Then `teardown.yml` for both.
+  3. Then teardown: `teardown.yml` for prod, and deleting the resource group for dev.
 
 ### Phase 7: Hardening and outward-facing docs (E11, E12)
 - **Engineering:** eval reports and a security review.
@@ -111,13 +112,12 @@ The details live in the [architecture notes](../architecture/azure-architecture-
 - **CI on every PR:**
   - Lint, tests and coverage, then the SonarCloud gate.
   - Terraform `fmt`, `validate`, tflint and checkov.
-  - `terraform plan` for dev and prod with a read-only identity.
+  - `terraform plan` for prod with a read-only identity.
 - **Build once, promote:** one Docker image per commit, tagged with the git SHA. Prod gets the same image through `az acr import`; it's never rebuilt.
 - **Dev deploys automatically on merge:**
-  1. `terraform apply`.
-  2. A new revision at 0% traffic.
-  3. A smoke test, then the `eval` Container Apps job with 20 questions (ADR-022).
-  4. Traffic shifted to 100%.
+  1. A new revision at 0% traffic.
+  2. A smoke test, then the `eval` Container Apps job with 20 questions (ADR-022).
+  3. Traffic shifted to 100%.
 - **Prod deploys with a human gate:**
   1. The full 117-question eval passes on dev, then a required reviewer approves.
   2. `terraform apply`.
